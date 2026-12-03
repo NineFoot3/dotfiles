@@ -18,11 +18,10 @@ Bootstrap order and secrets are in my Obsidian notes.
 Two settings, both stored in `.git/config` (not committed), so every clone needs them once:
 
     git config core.hooksPath .githooks
-    git config remote.origin.trusted "$(git remote get-url --push origin)"
 
-The first enables the hooks below. The second marks origin (my private Forgejo) as safe to
-receive everything. Trust is stored as the exact URL, so if origin is ever re-pointed somewhere
-else it stops being trusted. Never mark GitHub or any other public host trusted.
+This enables the hooks below. Every remote, my own Forgejo included, gets the same checks as
+GitHub: if a push is safe for one, it's safe for the other. Only desk and the macbook push
+(they have the private-strings list); every other machine is pull-only.
 
 The hooks need `gitleaks` (macOS: `brew install gitleaks`; Fedora: via `lab`). For the
 private-strings checks, also set up the `private` repo (see below).
@@ -50,7 +49,7 @@ hooks block on:
 | Hook | Blocks |
 |------|--------|
 | `pre-commit` | Secrets (gitleaks), and any listed string in the staged files or their paths. If the list is missing, it warns and skips that check. |
-| `pre-push` | For an untrusted remote: anything but `main` → `main`; any history that doesn't start at the pinned fresh-start commit (`.githooks/public-root`); any new commit that fails gitleaks or the list (contents, paths, author, messages). If gitleaks, the list or the pinned root is missing, it blocks. |
+| `pre-push` | For every remote: anything but `main` → `main`; any history that doesn't start at the pinned fresh-start commit (`.githooks/public-root`); any new commit that fails gitleaks or the list (contents, paths, author, messages). If gitleaks, the list or the pinned root is missing, it blocks. |
 
 Both fail closed: if a check can't run, the commit or push is blocked. Matches are printed
 masked as `***`. `--no-verify` skips everything.

@@ -1,21 +1,16 @@
 #!/bin/sh
-# Keeps private history away from public remotes.
+# Treats every remote as public, Forgejo included: if a push is safe for
+# Forgejo's dotfiles, it's safe for GitHub. Nothing private reaches either.
 # Enabled per clone with: git config core.hooksPath .githooks
 # Test after ANY change, before committing: sh .githooks/test-pre-push.sh
 # Bypass (skips everything): git push --no-verify
 #
-# Every remote is PUBLIC unless marked trusted in this clone, by storing the
-# exact URL it's trusted for:
-#     git config remote.origin.trusted "$(git remote get-url --push origin)"
-# .git/config isn't committed, so each clone sets this once, like hooksPath.
-# Trust is tied to the URL, not the name: if origin is ever re-pointed (e.g.
-# `git remote set-url origin <github>`), the stored URL no longer matches and
-# the remote is public again. A plain `true` is NOT accepted.
-# Strict by default on purpose: a new remote, a typo, or a push straight to a
-# URL gets the public rules instead of a free pass.
+# There is no "trusted" remote (that existed until 2026-12-02; any leftover
+# remote.<name>.trusted setting is ignored). Only clones with the
+# private-strings list can push at all: in practice desk and the macbook; every
+# other machine is pull-only.
 #
-# Trusted remote (stored URL == URL being pushed to): no checks.
-# Public remote, for every ref being pushed (plan B: dotfiles itself is public):
+# For every remote and every ref being pushed:
 #   1. Only local branch `main`, only to remote branch `main`.
 #      Deleting a remote branch is allowed (it publishes nothing).
 #   2. Pinned root: every root commit in the pushed history must be the one in
@@ -25,9 +20,9 @@
 #   3. Every commit new to that remote is scanned (on a first push: all of
 #      them): gitleaks, plus the private-strings list against the full tree,
 #      file paths, author/committer and message.
-# A public push needs gitleaks, ~/.config/git/private-strings and
+# A push needs gitleaks, ~/.config/git/private-strings and
 # .githooks/public-root; if any is missing it is BLOCKED (pre-commit only
-# warns; publishing is the point of no return). Reports never include the
+# warns; a push is what leaves the machine). Reports never include the
 # matched text. Any tool error blocks.
 
 # Byte-wise text handling, so binary content can't make tools error out.
@@ -42,28 +37,16 @@ case "$remote" in
   *)         shown_remote="'$remote'" ;;
 esac
 
-# Trusted only if the stored value is exactly the URL being pushed to.
-# (For a push straight to a URL, $remote is the URL: no such config key, so
-# trusted_url is empty and the push is public.)
-trusted_url=$(git config --get "remote.$remote.trusted" 2>/dev/null)
-if [ -n "$trusted_url" ] && [ -n "$url" ] && [ "$trusted_url" = "$url" ]; then
-  exit 0
-fi
-
 # stdin: one line per ref: <local ref> <local sha> <remote ref> <remote sha>
 refs=$(cat)
 [ -z "$refs" ] && exit 0
 
-if [ -n "$trusted_url" ]; then
-  echo "pre-push: $shown_remote has a trust setting, but not for the URL being pushed to" >&2
-  echo "  (its URL changed, or it's the old 'true' style). Treating it as public." >&2
-fi
-echo "pre-push: $shown_remote is not trusted, applying public rules." >&2
+echo "pre-push: checking push to $shown_remote (every remote gets the public rules)." >&2
 
 # --- prerequisites (missing = block) -----------------------------------------
 
 if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "pre-push: BLOCKED: gitleaks not installed, can't scan a push to a public remote." >&2
+  echo "pre-push: BLOCKED: gitleaks not installed, can't scan the push." >&2
   exit 1
 fi
 
@@ -74,7 +57,7 @@ case "$list" in
   *)         shown="$list" ;;
 esac
 if [ ! -r "$list" ]; then
-  echo "pre-push: BLOCKED: $shown not found, can't check a push to a public remote." >&2
+  echo "pre-push: BLOCKED: $shown not found, can't check the push (this machine is pull-only)." >&2
   exit 1
 fi
 
@@ -224,8 +207,6 @@ EOF
 
 if [ "$blocked" -ne 0 ]; then
   echo "  Nothing was pushed. List: $shown" >&2
-  echo "  ONLY if $shown_remote is your private Forgejo (never GitHub or any public host):" >&2
-  echo "    git config remote.<name>.trusted \"\$(git remote get-url --push <name>)\"" >&2
   exit 1
 fi
 

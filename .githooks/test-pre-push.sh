@@ -4,9 +4,10 @@
 #
 # Tests the hook as it is in the working tree, inside a throwaway clone whose
 # `origin` is removed (nothing can be pushed back to the real repo). Two local
-# bare repos stand in for the remotes: `gh` (untrusted = public) and `fj`
-# (marked trusted). Every case that should block also verifies that the
-# remote did not change.
+# bare repos stand in for the remotes: `gh` (GitHub) and `fj` (Forgejo). There
+# is no trusted remote: both must get the same public rules. `fj` keeps an old
+# URL-style trust setting on purpose, to prove the hook ignores it. Every case
+# that should block also verifies that the remote did not change.
 # Exit 0 = all cases pass, 1 = a case failed, 2 = can't run (missing prereq).
 #
 # Test strings are read from ~/.config/git/private-strings at runtime, so this
@@ -48,6 +49,7 @@ git -C "$tmp/gh.git" config receive.denyDeleteCurrent ignore
 git init -q --bare "$tmp/fj.git"
 git remote add gh "$tmp/gh.git"
 git remote add fj "$tmp/fj.git"
+# Leftover from the old trust design (removed 2026-12-02): must be ignored.
 git config remote.fj.trusted "$tmp/fj.git"
 
 fails=0
@@ -147,7 +149,7 @@ tip=$(git rev-parse main)
 git branch -qf feature "$tip"
 try_push "P3 other branch to public remote" block "only branch 'main'" gh feature
 try_push "P4 main to wrong remote branch" block "remote branch must be main" gh main:other
-try_push "P5 main to trusted remote" pass - fj main
+try_push "P5 clean main to Forgejo, still scanned" pass "scanning" fj main
 
 setmain "$(git rev-parse archive)"
 try_push "P6 archived history as main" block "pinned public root" gh main
@@ -177,14 +179,14 @@ try_push "P13 secret (gitleaks) in content" block "gitleaks flagged" gh main
 setmain "$(pub_commit "$tip" "clean update" b.txt "b")"
 ENVX="XDG_CONFIG_HOME=$tmp/emptycfg"
 try_push "P14 list missing, public remote" block "not found" gh main
-try_push "P15 list missing, trusted remote" pass - fj main:refs/heads/p15
+try_push "P15 list missing, Forgejo (pull-only)" block "not found" fj main
 ENVX=
 
-# P16/P23/P24 test "this remote counts as public", so they push the archived
-# history: a trusted remote would take it, public rules must block it. (A clean
-# main would pass either way under plan B, proving nothing.)
+# P16/P23 test "this remote gets the public rules", so they push the archived
+# history: unchecked, it would land; the public rules must block it. (A clean
+# main would pass either way, proving nothing.)
 setmain "$(git rev-parse archive)"
-try_push "P16 push straight to a URL" block "(direct URL) is not trusted" "$tmp/gh.git" main:main
+try_push "P16 push straight to a URL" block "(direct URL)" "$tmp/gh.git" main:main
 git tag -f t1 "$tip" >/dev/null
 try_push "P17 tag to public remote" block "only branch 'main'" gh refs/tags/t1
 
@@ -211,17 +213,10 @@ report "P21 git grep errors -> block" block "$rc" "$out" "check failed to run" n
 out=$(printf '%s\n' "$line" | PATH="$tmp/fakegrep:$PATH" sh "$tmp/hooks/pre-push" gh "$tmp/gh.git" 2>&1); rc=$?
 report "P22 grep errors -> block" block "$rc" "$out" "check failed to run" no
 
-# Trust is tied to the URL, not the remote's name.
-git init -q --bare "$tmp/old.git"
-git remote add old "$tmp/old.git"
-git config remote.old.trusted true
+# Forgejo gets every public rule, despite its leftover trust setting.
 setmain "$(git rev-parse archive)"
-try_push "P23 old 'true' style is not trusted" block "old 'true' style" old main
-git init -q --bare "$tmp/moved.git"
-git remote add moved "$tmp/moved.git"
-git config remote.moved.trusted "$tmp/moved.git"
-git remote set-url moved "$tmp/gh.git"
-try_push "P24 trusted remote re-pointed elsewhere" block "not for the URL" moved main
+try_push "P23 archived history to Forgejo" block "pinned public root" fj main
+try_push "P24 other branch to Forgejo" block "only branch 'main'" fj feature
 
 # Last: deleting the remote branch publishes nothing, so it's allowed.
 try_push "P25 delete remote branch" pass - gh :main
