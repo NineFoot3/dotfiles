@@ -221,5 +221,14 @@ try_push "P24 other branch to Forgejo" block "only branch 'main'" fj feature
 # Last: deleting the remote branch publishes nothing, so it's allowed.
 try_push "P25 delete remote branch" pass - gh :main
 
+# gitleaks prints the host of `origin` ("Unknown SCM platform ... host=..."),
+# which for the real repo is the private domain. Give the clone an origin whose
+# host contains a listed string (built at runtime) and require a clean push's
+# output not to leak it.
+git remote add origin "ssh://git@git.$first.example:2222/x/dotfiles.git"
+setmain "$(pub_commit "$tip" "clean 26" c26.txt "c")"
+try_push "P26 origin host not echoed by gitleaks" pass "scanning" gh main
+git remote remove origin
+
 echo "=== $((total - fails))/$total passed"
 [ "$fails" -eq 0 ]

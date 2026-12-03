@@ -198,7 +198,8 @@ while read -r lref lsha rref rsha; do
 
   # gitleaks over the same commits. Without -v it prints only a summary, never
   # the findings (which would include author names/emails).
-  if ! gitleaks git --log-opts="$range" --redact --no-banner . >&2; then
+  # --platform none: otherwise gitleaks prints origin's host (the private domain).
+  if ! gitleaks git --log-opts="$range" --redact --no-banner --platform none . >&2; then
     fail "gitleaks flagged commits being published. Details: gitleaks git --log-opts='$range' --redact -v"
   fi
 done <<EOF
