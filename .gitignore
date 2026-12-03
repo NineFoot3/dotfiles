@@ -1,0 +1,12 @@
+# never commit secrets
+id_*
+*.pem
+*.key
+.env
+*token*
+*secret*
+*creds*
+*.bak
+*vault-pass*
+.gnupg
+.DS_Store

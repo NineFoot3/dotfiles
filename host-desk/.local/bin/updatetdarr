@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+# Usage: updatetdarr [version]
+#   no argument: match the version the Tdarr server is running right now
+#   with a version: install that exact version instead
+
+BASE=/mnt/data/tdarr
+NODE_DIR="$BASE/tdarr_node"
+TMP="$BASE/workshop/node_update_tmp"
+MARKER="$BASE/node_version"
+SERVER_STATUS_URL="http://192.168.1.36:8266/api/v2/status"
+
+# Protective measure - keeps script from adding a new node on root fs if drive isn't found
+mountpoint -q /mnt/data || { echo "/mnt/data is not mounted, aborting" >&2; exit 1; }
+
+if [ -n "${1:-}" ]; then
+  VERSION="$1"
+else
+  VERSION=$(curl -fsS --max-time 10 "$SERVER_STATUS_URL" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+fi
+
+# The version ends up in a download URL, so only accept a plain version number
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a valid version: $VERSION" >&2; exit 1; }
+
+INSTALLED=$(cat "$MARKER" 2>/dev/null || echo unknown)
+echo "Target: $VERSION   Installed node: $INSTALLED"
+if [ "$VERSION" = "$INSTALLED" ]; then
+  echo "Node is already on $VERSION, nothing to do."
+  exit 0
+fi
+
+URL="https://storage.tdarr.io/versions/${VERSION}/linux_x64/Tdarr_Node.zip"
+
+sudo systemctl stop tdarr-node.service
+
+rm -rf "$TMP"
+mkdir -p "$TMP"
+curl -fL "$URL" -o "$TMP/Tdarr_Node.zip"
+unzip -q "$TMP/Tdarr_Node.zip" -d "$TMP"
+rm "$TMP/Tdarr_Node.zip"
+
+rm -rf "$NODE_DIR"
+mv "$TMP" "$NODE_DIR"
+chmod +x "$NODE_DIR/Tdarr_Node" "$NODE_DIR/Tdarr_Node_Tray"
+sudo restorecon -v "$NODE_DIR/Tdarr_Node" "$NODE_DIR/Tdarr_Node_Tray"
+
+echo "$VERSION" > "$MARKER"
+
+sudo systemctl start tdarr-node.service
+sudo systemctl status tdarr-node.service --no-pager

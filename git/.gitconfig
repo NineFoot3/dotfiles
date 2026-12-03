@@ -1,0 +1,5 @@
+[user]
+	name = Richard
+	useConfigOnly = true
+[include]
+	path = ~/.gitconfig.local

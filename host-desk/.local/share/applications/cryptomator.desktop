@@ -1,0 +1,13 @@
+# AppImage in /mnt/data/appimages (desk only). Icon/WMClass from the AppImage's own .desktop.
+[Desktop Entry]
+Type=Application
+Name=Cryptomator
+Comment=Cloud storage encryption utility
+Exec=env GTK_THEME=adw-gtk3-dark /mnt/data/appimages/Cryptomator.appimage %F
+TryExec=/mnt/data/appimages/Cryptomator.appimage
+Icon=org.cryptomator.Cryptomator
+Terminal=false
+Categories=Utility;Security;FileTools;
+StartupNotify=true
+StartupWMClass=org.cryptomator.launcher.Cryptomator$MainApp
+MimeType=application/vnd.cryptomator.encrypted;application/vnd.cryptomator.vault;

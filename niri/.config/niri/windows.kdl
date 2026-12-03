@@ -1,0 +1,108 @@
+// Main config: ~/.config/niri/config.kdl
+// Find more information on the wiki:
+// https://niri-wm.github.io/niri/Configuration:-Window-Rules
+
+	// FIREFOX - PiP
+// Open the Firefox picture-in-picture player as floating by default.
+window-rule {
+    // This app-id regular expression will work for both:
+    // - host Firefox (app-id is "firefox")
+    // - Flatpak Firefox (app-id is "org.mozilla.firefox")
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+	// STEAM
+window-rule {
+    match app-id="^steam$"
+    open-floating true
+}
+	// STEAM - TOASTS
+// The "friend is playing X" notification
+// Forces DP-3 (right monitor), floating, non-focused, and top-left only
+window-rule {
+    match app-id="^steam$" title="^notificationtoasts_"
+    open-floating true
+    open-focused false
+    open-on-output "DP-3"
+    default-floating-position x=16 y=16 relative-to="top-left"
+}
+	// STEAM - GAME LAUNCH
+// Steam apps forced to open exclusively on DP-2
+window-rule {
+    match app-id=r#"^steam_app_\d+$"#
+    open-on-output "DP-2"
+}
+	// NOCTALIA SETTINGS
+window-rule {
+    match app-id="^dev.noctalia.Noctalia$"
+    open-floating true
+}
+	// PROTONPLUS
+window-rule {
+    match app-id="^com.vysp3r.ProtonPlus$"
+    open-floating true
+}
+	// GTK
+window-rule {
+    match app-id="^xdg-desktop-portal-gtk$"
+    open-floating true
+}
+	// THUNAR
+window-rule {
+    match app-id="^thunar$"
+    open-floating true
+}
+	// IMAGE VIEWER?
+window-rule {
+    match app-id="^org.gnome.Loupe$"
+    open-floating true
+}
+	// VIDEO PLAYER
+window-rule {
+    match app-id="^mpv$"
+    open-floating true
+}
+	// MOUSEPAD (TEXT EDITOR)
+window-rule {
+    match app-id="^org.xfce.mousepad$"
+    open-floating true
+}
+	// BITWARDEN
+window-rule {
+    match app-id="^bitwarden$"
+    open-floating true
+}
+
+// -----------------------------------------------------------------------------------
+        // EXAMPLE
+// Example: block out two password managers from screen capture.
+// (This example rule is commented out with a "/-" in front.)
+/-window-rule {
+    match app-id=r#"^org\.keepassxc\.KeePassXC$"#
+    match app-id=r#"^org\.gnome\.World\.Secrets$"#
+
+    block-out-from "screen-capture"
+
+    // Use this instead if you want them visible on third-party screenshot tools.
+    // block-out-from "screencast"
+}
+
+// Work around WezTerm's initial configure bug
+// by setting an empty default-column-width.
+window-rule {
+    // This regular expression is intentionally made as specific as possible,
+    // since this is the default config, and we want no false positives.
+    // You can get away with just app-id="wezterm" if you want.
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+
+window-rule {
+    match app-id="^cinny$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="^battle.net.exe$"
+    open-floating true
+}

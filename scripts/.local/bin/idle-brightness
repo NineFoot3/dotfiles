@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Dim monitors to 1% on idle, restore the previous level on resume.
+# Reads brightness via ddcutil (monitor identified by serial); sets it via Noctalia.
+state="${XDG_RUNTIME_DIR:-/tmp}/idle-brightness.saved"
+serial="NGD8275I916L"
+
+read_pct() {
+  ddcutil getvcp 10 --sn "$serial" --brief 2>/dev/null \
+    | awk '$1=="VCP" && $2=="10" { printf "%d", ($4*100)/$5 }'
+}
+
+case "$1" in
+  dim)
+    cur=$(read_pct)
+    [ -z "$cur" ] && exit 1            # can't read brightness: don't dim
+    [ "$cur" -gt 2 ] && echo "$cur" > "$state"
+    noctalia msg brightness-set '*' 1%
+    ;;
+  restore)
+    [ -r "$state" ] || exit 0
+    noctalia msg brightness-set '*' "$(cat "$state")%"
+    rm -f "$state"
+    ;;
+esac

@@ -1,0 +1,63 @@
+tap "felixkratz/formulae", "https://github.com/FelixKratz/homebrew-formulae", trusted: true
+tap "macos-fuse-t/cask", trusted: true
+tap "nikitabobko/tap", trusted: true
+# Bourne-Again SHell, a UNIX command interpreter
+brew "bash"
+# Port of http_parser to llparse
+brew "llhttp"
+# Clone of cat(1) with syntax highlighting and Git integration
+brew "bat"
+# TUI for managing Homebrew, Flatpak, and Mac App Store packages
+brew "bbrew"
+# Deduplicating archiver with compression and authenticated encryption
+brew "borgbackup"
+# Modern, maintained replacement for ls
+brew "eza"
+# Like neofetch, but much faster because written mostly in C
+brew "fastfetch"
+# Play, record, convert, and stream select audio and video codecs
+brew "ffmpeg"
+# Audit git repos for secrets
+brew "gitleaks"
+# Open-source video transcoder available for Linux, Mac, and Windows
+brew "handbrake"
+# Modern and intuitive terminal-based text editor
+brew "micro"
+# Matroska media files manipulation tools
+brew "mkvtoolnix"
+# NCurses Disk Usage
+brew "ncdu"
+# Ambitious Vim-fork focused on extensibility and agility
+brew "neovim"
+# Cross-shell prompt for astronauts
+brew "starship"
+# Organize software neatly under a single directory tree (e.g. /usr/local)
+brew "stow"
+# Very fast implementation of tldr in Rust
+brew "tealdeer"
+# Terminal multiplexer
+brew "tmux"
+# Blazing fast terminal file manager written in Rust, based on async I/O
+brew "yazi"
+# A window border system for macOS
+brew "felixkratz/formulae/borders"
+# Custom macOS statusbar with shell plugin, interaction and graph support
+brew "felixkratz/formulae/sketchybar"
+# AeroSpace is an i3-like tiling window manager for macOS
+cask "nikitabobko/tap/aerospace", trusted: true
+# Utility that prevents the system from going to sleep
+cask "caffeine"
+cask "font-hack-nerd-font"
+cask "font-ubuntu"
+# Kext-less implementation of FUSE
+cask "fuse-t"
+# SSHFS implementation based on FUSE-T
+cask "macos-fuse-t/cask/fuse-t-sshfs"
+# Keyboard customiser
+cask "karabiner-elements"
+# GPU-based terminal emulator
+cask "kitty"
+# GameStream client
+cask "moonlight"
+# Smooths scrolling and set mouse scroll directions independently
+cask "mos"

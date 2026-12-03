@@ -1,0 +1,14 @@
+# AppImage in /mnt/data/appimages (desk only). Icon from the AppImage's own .desktop.
+[Desktop Entry]
+Type=Application
+Name=ES-DE
+GenericName=Gaming Frontend
+Comment=EmulationStation Desktop Edition
+Exec=/mnt/data/appimages/EmulationStation-DesktopEdition_x64.appimage
+TryExec=/mnt/data/appimages/EmulationStation-DesktopEdition_x64.appimage
+Icon=org.es_de.frontend
+Terminal=false
+Categories=Game;Emulator;
+Keywords=emulator;emulation;frontend;emulationstation;
+StartupNotify=true
+StartupWMClass=es-de

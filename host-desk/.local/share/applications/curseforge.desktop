@@ -1,0 +1,13 @@
+# AppImage in /mnt/data/appimages (desk only). Flags/MimeType from the AppImage's own .desktop.
+# MimeType registers the curseforge:// links used by "Install" buttons on the website.
+[Desktop Entry]
+Type=Application
+Name=CurseForge
+Comment=Mod manager
+Exec=/mnt/data/appimages/CurseForge.appimage --no-sandbox %U
+TryExec=/mnt/data/appimages/CurseForge.appimage
+Icon=curseforge
+Terminal=false
+Categories=Game;
+StartupWMClass=curseforge
+MimeType=x-scheme-handler/curseforge;x-scheme-handler/cfauth;x-scheme-handler/curseforge-checkout;

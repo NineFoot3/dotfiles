@@ -1,0 +1,29 @@
+// Main config: ~/.config/niri/config.kdl
+// This file is for: spawn-at-startup & screenshot rules
+
+// Add lines like this to spawn processes at startup.
+// Note that running niri as a session supports xdg-desktop-autostart,
+// which may be more convenient to use.
+// See the binds section below for more spawn examples.
+
+// This line starts waybar, a commonly used bar for Wayland compositors.
+// spawn-at-startup "waybar"
+spawn-at-startup "noctalia"
+spawn-at-startup "/usr/libexec/polkit-mate-authentication-1"
+spawn-at-startup "/home/richard/.local/bin/ha-occupancy" "unlock"
+
+// To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
+// spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
+
+hotkey-overlay {
+    // Uncomment this line to disable the "Important Hotkeys" pop-up at startup.
+    skip-at-startup
+}
+
+// You can change the path where screenshots are saved.
+// A ~ at the front will be expanded to the home directory.
+// The path is formatted with strftime(3) to give you the screenshot date and time.
+screenshot-path "~/Pictures/screenshots/desk/ss_%Y%m%d_%H%M%S.png"
+
+// You can also set this to null to disable saving screenshots to disk.
+// screenshot-path null

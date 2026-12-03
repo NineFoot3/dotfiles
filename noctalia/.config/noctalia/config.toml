@@ -1,0 +1,53 @@
+[idle]
+behavior_order = ["dim", "screen-off"]
+
+[idle.behavior.dim]
+enabled = true
+action = "command"
+# 1800 seconds = 30 minutes
+timeout = 1800
+locked_timeout = 60
+# No native cmd for screen dimming - script used
+command = "sh -c '~/.local/bin/idle-brightness dim; ~/.local/bin/ha-occupancy idle &'"
+resume_command = "sh -c '~/.local/bin/idle-brightness restore; ~/.local/bin/ha-occupancy resume &'"
+
+[idle.behavior.screen-off]
+enabled = true
+action = "screen_off"
+# 3600 seconds = 60 minutes
+timeout = 3600
+# 300 seconds = 5 minutes
+locked_timeout = 300
+
+[idle.behavior.lock]
+enabled = false
+
+[idle.behavior.lock-and-suspend]
+enabled = false
+
+[shell.screenshot]
+# Auto-pipe to Noctalia's full screen annotate
+annotate = true
+# Auto-save a PNG to output directory
+save_to_file = false
+# Set filename pattern on save
+filename_pattern = "ss_%Y%m%d_%H%M%S"
+# Output directory
+directory = "~/Pictures/screenshots/desk"
+# true = adjust region before "capture"
+confirm_region = true
+# pipe_to_command = false
+# pipe_command = "imv -"
+
+[shell]
+avatar_path = "~/Pictures/avis/stressed_hellacigs.png"
+clipboard_enabled = true
+polkit_agent = true
+
+[bar.default.monitor."DP-2"]
+# Set to true to hide bar on DP-2 montitor
+enabled = true
+
+[hooks]
+session_locked = "/home/richard/.local/bin/ha-occupancy lock"
+session_unlocked = "/home/richard/.local/bin/ha-occupancy unlock"

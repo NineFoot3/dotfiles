@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Daily snapshot of installed Homebrew packages into the dotfiles repo.
+  Only writes extras/Brewfile; never commits. Review with git diff.
+  launchd itself doesn't expand ~ or $HOME, so the command runs through
+  /bin/sh, which does: no username in this file. The log redirect is done
+  in the shell too, because StandardOutPath can't use $HOME either.
+  ${HOME:?} makes the run fail (non-zero exit in `launchctl print`) instead
+  of writing to /git/... if HOME were ever unset.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.brewfile-dump</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>exec /opt/homebrew/bin/brew bundle dump --force --file="${HOME:?}/git/dotfiles/extras/Brewfile" >>"$HOME/Library/Logs/brewfile-dump.log" 2>&amp;1</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <!-- dump only reads what's installed; no network needed -->
+    <key>HOMEBREW_NO_AUTO_UPDATE</key>
+    <string>1</string>
+  </dict>
+
+  <!-- 12:00 daily. If the Mac is asleep then, launchd runs it once on wake. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>12</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+</dict>
+</plist>

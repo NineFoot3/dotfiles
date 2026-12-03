@@ -1,0 +1,47 @@
+# Alacritty live-reloads on config save
+# Well... it says that. Fully close the app and reopen to see changes
+
+[window]
+# OnlyLeft, OnlyRight, Both, or None
+option_as_alt = "OnlyLeft"
+
+[font]
+size = 13.0
+
+[font.normal]
+family = "Hack Nerd Font"
+
+[cursor]
+# Blinking is off by default
+style = { shape = "Block", blinking = "On" }
+# blink_interval is in milliseconds - 1sec = 1000
+blink_interval = 1000
+
+# "hints": is the system that makes URLs clickable
+# "[]": disables clickable links. Will still highlight but non-reactive
+[hints]
+enabled = []
+
+[keyboard]
+bindings = [
+    # Default Cmd+N is SpawnNewWindow
+    # That's bad. Cmd+Q then closes ALL windows at once. SpawnNewInstance fixes that
+    { key = "N", mods = "Command", action = "SpawnNewInstance" },
+
+    # Cmd as Meta for readline (bash) shortcuts, like Alt on Linux.
+    # Alacritty has no "command_as_alt", so each key is mapped by hand:
+    # Meta+key is just ESC (\u001b) followed by the key, which is what Alt sends on Linux.
+    # Cmd+C/V/Q/W/H/M/N are left alone so normal macOS shortcuts still work.
+    # Overrides Alacritty's defaults for Cmd+F/B (search) and Cmd+T (new tab).
+    { key = "B",      mods = "Command",       chars = "\u001bb" },       # back one word
+    { key = "F",      mods = "Command",       chars = "\u001bf" },       # forward one word
+    { key = "D",      mods = "Command",       chars = "\u001bd" },       # delete word forward
+    { key = "Back",   mods = "Command",       chars = "\u001b\u007f" }, # delete word backward
+    { key = "U",      mods = "Command",       chars = "\u001bu" },       # uppercase word
+    { key = "L",      mods = "Command",       chars = "\u001bl" },       # lowercase word
+    { key = "Y",      mods = "Command",       chars = "\u001by" },       # yank-pop (after Ctrl+Y)
+    { key = "R",      mods = "Command",       chars = "\u001br" },       # revert line
+    { key = "Period", mods = "Command",       chars = "\u001b." },       # last arg of previous command
+    { key = "Comma",  mods = "Command|Shift", chars = "\u001b<" },       # first line of history
+    { key = "Period", mods = "Command|Shift", chars = "\u001b>" },       # last line of history
+]

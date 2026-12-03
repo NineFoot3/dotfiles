@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+id=$(niri msg -j focused-window | jq -r '.app_id // empty')
+[ -z "$id" ] && exit 1
+f="$HOME/.config/niri/windows.kdl"
+if grep -q "app-id=\"^${id}\$\"" "$f"; then
+  noctalia msg notification-show "Float rule" "Already exists for $id"
+  exit 0
+fi
+printf '\nwindow-rule {\n    match app-id="^%s$"\n    open-floating true\n}\n' "$id" >> "$f"
+noctalia msg notification-show "Float rule added" "$id will open floating"

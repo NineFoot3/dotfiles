@@ -1,0 +1,14 @@
+#!/bin/bash
+# usage: ha-occupancy lock|unlock|idle|resume
+# Needs ~/.config/.mqtt-creds (MQTT_USER, MQTT_PASS). Not in repo
+source ~/.config/.mqtt-creds
+lockflag="$XDG_RUNTIME_DIR/ha-occupancy.locked"
+case "$1" in
+  lock)   touch "$lockflag"; payload=OFF ;;
+  unlock) rm -f "$lockflag"; payload=ON ;;
+  idle)   payload=OFF ;;
+  resume) [[ -e "$lockflag" ]] && exit 0; payload=ON ;;
+  *) echo "usage: $0 lock|unlock|idle|resume" >&2; exit 2 ;;
+esac
+timeout 5 mosquitto_pub -h 192.168.1.58 -u "$MQTT_USER" -P "$MQTT_PASS" \
+  -t homeassistant/neocolossus/occupancy -m "$payload" -r

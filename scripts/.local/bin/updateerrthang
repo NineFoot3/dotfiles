@@ -1,0 +1,248 @@
+#!/usr/bin/env bash
+# update errthang
+# - update everything on this machine in one go
+# - dnf, flatpak, brew, distrobox, and firmware check
+# - then say whether a reboot is needed
+# - Everything printed is logged to the journal tag "updateerrthang"
+# 	- Review with: journalctl -t updateerrthang
+# 	- Errors will say the "step" the script failed on
+# - Each section of script has comments explaining what it does
+
+# Without pipefail, `cmd | tee` would report tee's exit status (almost always
+# success) and hide a failing cmd. With it, the pipeline fails if cmd fails.
+set -o pipefail
+
+TAG="updateerrthang"
+START=$(date +%s)       # for the "Completed in Ns" line and the journalctl hint
+STEP="startup"          # name of the current section, shown if something fails
+SKIPPED=""              # packages dnf held back, filled in after the dnf step
+FIRMWARE=""             # fwupd output, only set if there's something to report
+
+# Scratch file holding the output of the most recent run() call. The trap
+# deletes it when the script exits, however it exits.
+RUN_OUT=$(mktemp)
+trap 'rm -f "$RUN_OUT"' EXIT
+
+# Reads stdin and sends it to the journal.
+log() { systemd-cat -t "$TAG" -p info; }
+
+# Run a command, showing its output on screen while also sending it to the
+# journal and saving it to $RUN_OUT. `>(log)` is process substitution: it
+# looks like a file to tee but feeds the log function. The side effect is
+# that the command isn't writing to a terminal anymore, so dnf and flatpak
+# don't draw progress bars.
+run() {
+    local desc="$1"; shift
+    echo "Running command: $desc" | tee >(log)
+    "$@" 2>&1 | tee >(log) "$RUN_OUT"
+}
+
+# echo, but also into the journal.
+say() { echo "$*" | tee >(log); }
+
+# Start a new section: remember its name for the failure message and announce it.
+step() { STEP="$1"; say "Updating: $1"; }
+
+# Show what dnf considers no longer needed and ask before removing it.
+# Always returns success so that answering "no" doesn't count as a failure.
+autoremove_prompt() {
+    local unneeded ans
+    # Runs as your user, not root. On this machine etckeeper's dnf hook
+    # complains about permissions when dnf runs unprivileged; 2>/dev/null
+    # hides that noise. It doesn't affect the result.
+    unneeded=$(dnf repoquery --unneeded -q 2>/dev/null)
+    if [[ -z "$unneeded" ]]; then say "Nothing to autoremove"; return 0; fi
+    say "Unneeded packages:"; say "$unneeded"
+    read -rp "Remove these? [y/N] " ans
+    if [[ "$ans" =~ ^[Yy]$ ]]; then run "dnf autoremove" sudo dnf autoremove -y; else say "Skipping autoremove"; fi
+    return 0
+}
+
+# Pull "name arch version" for each package dnf held back (broken deps,
+# conflicts) out of the saved dnf output. dnf prints them as an indented list
+# under a "Skipping packages with ..." heading; the awk turns on at that
+# heading, prints indented lines, and stops at the first unindented line.
+dnf_skipped() {
+    awk '/^Skipping packages with/ {f=1; next} f && /^ / {print $1, $2, $3; next} f {exit}' "$RUN_OUT"
+}
+
+# Names of distroboxes that are currently running. `distrobox list` prints a
+# table split by "|": column 2 is the name, column 3 the status ("Up ..." when
+# running). tail skips the header row; gsub strips the padding spaces.
+distrobox_running() {
+    distrobox list --no-color | tail -n +2 | awk -F'|' '$3 ~ /Up|running/ {gsub(/ /, "", $2); print $2}'
+}
+
+# Upgrade every distrobox, but leave them in the state they were in.
+# distrobox-upgrade --running would skip stopped boxes entirely, so they'd
+# never get updates. --all updates them but starts them to do it and leaves
+# them running, which wastes RAM. So: note what was running, upgrade all,
+# then stop whatever wasn't running before. The stop loop runs even if the
+# upgrade failed partway, and the upgrade's own exit code is returned after.
+upgrade_distroboxes() {
+    local before c rc
+    before=$(distrobox_running)
+    run "distrobox-upgrade --all" distrobox-upgrade --all; rc=$?
+    for c in $(distrobox_running); do
+        # grep -x = whole-line match, so "deb" wouldn't match "debbox".
+        grep -qx "$c" <<<"$before" || run "distrobox stop $c" distrobox stop -Y "$c"
+    done
+    return $rc
+}
+
+# Check for firmware updates (UEFI/BIOS, SSDs, peripherals) via fwupd.
+# Report only: flashing firmware should be a deliberate manual step, so the
+# result is saved in $FIRMWARE and printed at the end of the run.
+# </dev/null makes sure fwupdmgr can never sit waiting on a question.
+# Always returns success: a firmware check problem shouldn't fail the run.
+check_firmware() {
+    local out rc
+    # Downloading the firmware catalog needs root. Without sudo, fwupd asks
+    # polkit, which can't prompt over SSH/tmux ("Failed to obtain auth"),
+    # and get-updates then checks against no catalog at all.
+    run "fwupdmgr refresh" sudo fwupdmgr refresh </dev/null    # exits 2 when metadata is already current; that's fine
+    # --no-unreported-check skips fwupd's prompt about uploading reports.
+    out=$(fwupdmgr get-updates --no-unreported-check </dev/null 2>&1); rc=$?
+    # fwupdmgr's exit codes: 0 = updates available, 2 = nothing to do,
+    # anything else = it hit an error.
+    case $rc in
+        0) FIRMWARE="$out" ;;
+        2) say "No firmware updates" ;;
+        *) FIRMWARE="fwupdmgr get-updates failed (exit $rc):"$'\n'"$out" ;;
+    esac
+    return 0
+}
+
+# Newest installed kernel, in the same format as `uname -r`, so the two can
+# be compared. sort -V sorts version numbers properly (6.10 after 6.9).
+newest_kernel() {
+    rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | sort -V | tail -1
+}
+
+# Decide whether a reboot is needed. Returns:
+#   0 = reboot recommended, 1 = nothing pending,
+#   2 = reboot needed but not safe yet (no NVIDIA module for the new kernel)
+reboot_advice() {
+    local newk out
+    newk=$(newest_kernel)
+
+    # A newer kernel is installed than the one running: reboot to use it.
+    if [[ "$newk" != "$(uname -r)" ]]; then
+        echo "New kernel installed: $newk (running $(uname -r))"
+        # NVIDIA's driver is a kernel module that akmods compiles separately
+        # for each kernel. Booting a kernel it hasn't been built for yet means
+        # no NVIDIA driver. Only relevant on machines with akmod-nvidia.
+        if rpm -q akmod-nvidia >/dev/null 2>&1; then
+            if ! modinfo -k "$newk" nvidia >/dev/null 2>&1; then
+                # akmods normally builds it in the background or at next boot;
+                # this builds it now and waits until it's done.
+                say "No nvidia module for $newk yet; building it now (can take a few minutes)"
+                run "akmods --kernels $newk" sudo akmods --kernels "$newk"
+            fi
+            # Check again: if the build failed, don't offer the reboot.
+            if ! modinfo -k "$newk" nvidia >/dev/null 2>&1; then
+                echo "WARNING: still no nvidia module for $newk; check: journalctl -t $TAG -b"
+                return 2
+            fi
+            echo "NVIDIA module present for it"
+        fi
+        return 0
+    fi
+
+    # Same kernel, but core libraries or services may have been updated.
+    # needs-restarting exits 0 when no reboot is needed; using its exit code
+    # instead of matching its English message means a reworded message can't
+    # break the check. -q hides dnf's repo-loading lines.
+    out=$(dnf needs-restarting -q 2>&1) && return 1
+    # Show what changed, minus the harmless etckeeper permission noise
+    # (same cause as in autoremove_prompt).
+    echo "$out" | grep -v etckeeper
+    return 0
+}
+
+# Ask for the sudo password up front, so the run doesn't stop for it later.
+sudo -v || exit 1
+
+# Check the rpm database before touching anything. A damaged database can
+# make dnf do the wrong thing, so stop here if verify prints anything.
+out=$(sudo rpm --verifydb 2>&1)
+if [[ -n "$out" ]]; then
+    say "rpmdb verify FAILED:"; say "$out"
+    echo "Fix first: sudo rpm --rebuilddb"
+    exit 1
+fi
+
+# The main run is one long chain joined by &&: each part only runs if the
+# part before it succeeded. If anything fails, the chain jumps to the
+# `|| { ... }` block at the bottom, which reports $STEP (the section it was
+# in). Parts wrapped as `{ ...; true; }` or `{ ... || true; }` can't fail
+# the chain on purpose.
+
+# dnf. If dnf holds packages back because of dependency problems, it still
+# exits successfully; dnf_skipped picks them out of its output for the summary.
+step "DNF"
+run "dnf upgrade" sudo dnf upgrade --refresh -y &&
+{ SKIPPED=$(dnf_skipped); true; } &&
+autoremove_prompt &&
+
+# Flatpaks (system and user installs). Removing unused runtimes is cleanup;
+# if it fails, the run carries on.
+step "Flatpaks" &&
+run "flatpak update" flatpak update -y &&
+{ run "flatpak uninstall --unused" flatpak uninstall --unused -y || true; } &&
+
+# Homebrew: kept for portability. Skipped when brew isn't installed (as on desk).
+{
+    if command -v brew >/dev/null; then
+        step "Homebrew"
+        run "brew update" brew update &&
+        run "brew upgrade" brew upgrade &&
+        run "brew cleanup" brew cleanup
+    fi
+} &&
+
+step "Distrobox" &&
+upgrade_distroboxes &&
+
+step "Firmware check" &&
+check_firmware &&
+
+# Summary, shown only if everything above succeeded.
+{
+    DURATION=$(( $(date +%s) - START ))
+    say "========="
+    say "Completed in ${DURATION}s"
+    # Let the background journal writers (the >(log) parts) finish first, so
+    # the journal has everything before the hint below points you at it.
+    wait
+    echo "Full log: journalctl -t $TAG --since '${DURATION} seconds ago'"
+
+    if [[ -n "$SKIPPED" ]]; then
+        say ""
+        say "DNF held back (dependency problems, usually fixes itself in a few days):"
+        say "$SKIPPED"
+    fi
+
+    if [[ -n "$FIRMWARE" ]]; then
+        say ""
+        say "FIRMWARE UPDATES AVAILABLE:"
+        say "$FIRMWARE"
+        say "Install with: sudo fwupdmgr update   (UEFI/BIOS updates flash on the next reboot)"
+    fi
+
+    say ""
+    reboot_advice; rc=$?
+    case $rc in
+        0)  read -rp "Reboot now? [y/N] " ans
+            [[ "$ans" =~ ^[Yy]$ ]] && sudo reboot || echo "Skipping reboot." ;;
+        1)  echo "No reboot needed." ;;
+        *)  echo "Not rebooting until the nvidia module is built." ;;
+    esac
+    # Make this block succeed regardless, so answering "no" to the reboot
+    # question doesn't fall into the FAILED block below.
+    true
+} || {
+    say "FAILED during: $STEP"
+    echo "Check: journalctl -t $TAG -b -p info"
+    exit 1
+}

@@ -1,0 +1,16 @@
+[general]
+import = [
+    "~/.config/alacritty/themes/noctalia.toml"
+]
+[font]
+size = 11
+
+[font.normal]
+family = "hack"
+
+[cursor]
+style = { shape = "Block", blinking = "On" }
+blink_interval = 1000
+
+[hints]
+enabled = []
