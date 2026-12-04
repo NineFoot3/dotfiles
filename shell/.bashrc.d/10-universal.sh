@@ -92,7 +92,7 @@ if command -v eza &>/dev/null; then
   alias lt2='eza --all --mounts --tree --level 2 --group-directories-first --hyperlink'
   alias lt3='eza --all --mounts --tree --level 3 --group-directories-first --hyperlink'
 else
-  # No eza (junkyard: not in RHEL or EPEL 10): plain ls. laa adds inode numbers.
+  # No eza detected: plain ls. laa adds inode numbers
   alias la='ls -lah'
   alias laa='ls -lahi'
 fi
