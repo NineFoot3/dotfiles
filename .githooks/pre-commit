@@ -18,7 +18,7 @@
 
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "pre-commit: gitleaks not installed, refusing to commit unscanned." >&2
-  echo "  macOS: brew install gitleaks   Fedora: install via lab" >&2
+  echo "  macOS: brew install gitleaks   Fedora: installed by Ansible (lab repo)" >&2
   echo "  Bypass (not recommended): git commit --no-verify" >&2
   exit 1
 fi
