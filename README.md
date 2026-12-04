@@ -13,6 +13,20 @@ write, test and review changes. I review everything before it's committed.
 
 Bootstrap order and secrets are in my Obsidian notes.
 
+## Layout
+
+Each folder mirrors `~`: `nvim/.config/nvim/init.lua` → `~/.config/nvim/init.lua`.
+
+| Package | What |
+|---------|------|
+| `shell`, `shell-debian` | bash config (`~/.bashrc.d`), Debian aliases |
+| `git`, `ssh`, `starship`, `nvim`, `fastfetch` | general CLI config |
+| `niri`, `desktop`, `noctalia`, `noctalia-theme`, `alacritty` | desk's desktop (Niri + Noctalia) |
+| `claude` | Claude Code settings and instructions |
+| `scripts` | small scripts in `~/.local/bin` |
+| `host-<name>` | one machine only (desk, macbook, deck, nuc, ...) |
+| `extras/` | snapshots, not stowed (see below) |
+
 ## First-time setup (each new clone)
 
 One setting, stored in `.git/config` (not committed), so every clone needs it once:
