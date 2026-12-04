@@ -1,6 +1,6 @@
 # About me
 
-- Richard. Works in IT (hardware repair, troubleshooting, end-user support). Working toward Linux admin, RHEL/SELinux focus.
+- Richard. Working toward Linux admin, RHEL/SELinux focus. Job details are in the private file below.
 - Comfortable on Linux. Wants to understand *why* things work, not just copy commands.
 - Homelab-first and privacy-conscious: self-host where practical, keep critical infra on stable always-on devices, avoid mainstream cloud services.
 
