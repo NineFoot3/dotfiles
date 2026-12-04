@@ -1,13 +1,13 @@
 # #################### #
 # Macbook local bashrc #
 # #################### #
-# --- PATH's --- #
-export PATH="$HOME/.local/bin:$PATH" # Claude CLI
+# PATH's
+export PATH="$HOME/.local/bin:$PATH"
 
 # Exports
 #
-export EDITOR=nano
-export VISUAL=micro
+export EDITOR=nvim
+export VISUAL=nvim
 export HOMEBREW_NO_ENV_HINTS=1 # HomeBrew Hints
 # Enable this if things like Nano don't work while ssh'd
 export TERM=xterm
@@ -42,19 +42,29 @@ alias profileupdate='. ~/.zshrc'
 alias profileedit='nano ~/.zshrc'
 alias aerospaceedit='micro ~/.aerospace.toml:$(grep -n "on-window-detected" ~/.aerospace.toml | head -1 | cut -d: -f1)'
 
-# Cat > Bat
+# bat (better cat)
+#
 if command -v batcat &>/dev/null; then
   alias cat='batcat --style=plain'
 elif command -v bat &>/dev/null; then
   alias cat='bat --style=plain'
 fi
 
-# LS > EZA
+# eza (better ls)
+#
 if command -v eza &>/dev/null; then
-  alias la='eza -aa --long --group --mounts --group-directories-first --icons=auto'
-  alias la2='eza -aa --recurse --level 2 --long --group --mounts --group-directories-first --icons=auto'
-  alias la3='eza -aa --recurse --level 3 --long --group --mounts --group-directories-first --icons=auto'
-  alias lt='eza --all --mounts --tree --level 1 --group-directories-first --icons --hyperlink'
-  alias lt2='eza --all --mounts --tree --level 2 --group-directories-first --icons --hyperlink'
-  alias lt3='eza --all --mounts --tree --level 3 --group-directories-first --icons --hyperlink'
+  alias la='eza -aa --long --group --mounts --group-directories-first --time-style="+%b %d %H:%M"'
+  alias laa='eza -aa --inode --long --links --group --mounts --group-directories-first --time-style="+%b %d %H:%M"'
+  alias lt='eza --all --mounts --tree --level 1 --group-directories-first --hyperlink'
+  alias lt2='eza --all --mounts --tree --level 2 --group-directories-first --hyperlink'
+  alias lt3='eza --all --mounts --tree --level 3 --group-directories-first --hyperlink'
+else
+  # No eza detected: plain ls. laa adds inode numbers
+  alias la='ls -lah'
+  alias laa='ls -lahi'
 fi
+# EZA's hard links count 2 or higher triggers a bright yellow background
+# That makes the number difficult to read
+# This changes the background color for that specifically
+# 36 = cyan, 34 = blue, 32 = green, 2 = dimmed, and 0 = disabled
+export EZA_COLORS="lm=34"
