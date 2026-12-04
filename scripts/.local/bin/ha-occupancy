@@ -10,5 +10,5 @@ case "$1" in
   resume) [[ -e "$lockflag" ]] && exit 0; payload=ON ;;
   *) echo "usage: $0 lock|unlock|idle|resume" >&2; exit 2 ;;
 esac
-timeout 5 mosquitto_pub -h 192.168.1.58 -u "$MQTT_USER" -P "$MQTT_PASS" \
+timeout 5 mosquitto_pub -h homeassistant -u "$MQTT_USER" -P "$MQTT_PASS" \
   -t homeassistant/neocolossus/occupancy -m "$payload" -r

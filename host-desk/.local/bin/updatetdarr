@@ -9,7 +9,7 @@ BASE=/mnt/data/tdarr
 NODE_DIR="$BASE/tdarr_node"
 TMP="$BASE/workshop/node_update_tmp"
 MARKER="$BASE/node_version"
-SERVER_STATUS_URL="http://192.168.1.36:8266/api/v2/status"
+SERVER_STATUS_URL="http://deck:8266/api/v2/status"
 
 # Protective measure - keeps script from adding a new node on root fs if drive isn't found
 mountpoint -q /mnt/data || { echo "/mnt/data is not mounted, aborting" >&2; exit 1; }
