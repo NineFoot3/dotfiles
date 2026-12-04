@@ -1,5 +1,6 @@
 com.bitwarden.desktop
 com.github.Matoking.protontricks
 com.vysp3r.ProtonPlus
+in.cinny.Cinny
 md.obsidian.Obsidian
 org.localsend.localsend_app

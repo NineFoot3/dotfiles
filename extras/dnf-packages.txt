@@ -33,7 +33,9 @@ bzip2
 chrony
 cifs-utils
 cirrus-audio-firmware
+claude-code
 claude-desktop-unofficial
+clean-rpm-gpg-pubkey
 compsize
 containerd.io
 converseen
@@ -81,6 +83,7 @@ fwupd
 fzf
 gamemode
 gamescope
+gitleaks
 glibc
 gnome-disk-utility
 gnome-keyring
@@ -130,6 +133,7 @@ kernel-devel
 kernel-modules
 kernel-modules-core
 kernel-tools
+kmscon
 langpacks-en
 less
 libavcodec-freeworld
@@ -173,6 +177,7 @@ nfs-utils
 niri
 nmap-ncat
 noctalia
+node-exporter
 ntfs-3g
 ntfsprogs
 nvidia-gpu-firmware
@@ -180,6 +185,7 @@ nvme-cli
 nxpwireless-firmware
 onlyoffice-desktopeditors
 onlyoffice-repo
+oo7-daemon
 opensc
 openssh-clients
 openssh-server
@@ -190,6 +196,7 @@ passwdqc
 pciutils
 pcsc-lite
 pcsc-lite-ccid
+perf
 pinfo
 pipewire-alsa
 pipewire-codec-aptx
@@ -204,6 +211,7 @@ policycoreutils
 prefixdevname
 procps-ng
 psacct
+python3-ansible-lint
 qcom-wwan-firmware
 qemu-kvm
 qt5ct
@@ -211,8 +219,10 @@ qt6ct
 quota
 realmd
 realtek-firmware
+remove-retired-packages
 rootfiles
 rpm
+rpmconf
 rpmfusion-free-release
 rpmfusion-nonfree-release
 rsync
@@ -231,6 +241,7 @@ sos
 source-foundry-hack-fonts
 sssd-kcm
 sssd-proxy
+starship
 steam
 stow
 strawberry
