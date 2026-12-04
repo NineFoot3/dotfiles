@@ -9,7 +9,7 @@ alias ......='cd ../../../../..'
 alias cdstorage='cd /mnt/storage'
 alias cdbackups='cd /mnt/backups'
 alias cdlab='cd ~/git/lab'
-alias cddotfiles='cd ~/git/dotfiles'
+alias cddot='cd ~/git/dotfiles'
 
 # Borg Backup
 #
