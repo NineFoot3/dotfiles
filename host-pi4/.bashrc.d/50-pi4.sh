@@ -3,13 +3,13 @@
 # System specific aliases
 alias updateerrthangedit='nano /home/richard/.local/bin/updateerrthang'
 
-# "ntfy" = Everything currently cached, all topics
-# "ntfy miniflux" = Just the miniflux topic
+# "ntfylog" = Everything currently cached, all topics
+# "ntfylog miniflux" = Just the miniflux topic
 # $1 goes into the SQL, so it's checked against ntfy's own topic rules first
 # (letters, digits, - and _, max 64). Nothing else can reach the query.
-ntfy() {
+ntfylog() {
   if [ -n "$1" ] && ! [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
-    echo "ntfy: not a valid topic name: $1" >&2
+    echo "ntfylog: not a valid topic name: $1" >&2
     return 1
   fi
   if [ -n "$1" ]; then
